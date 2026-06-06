@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>⚽ World Cup 2026 – Giờ Việt Nam</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#0a0e1a 0%,#0d1b2a 40%,#1a0a2e 100%);
+    font-family:'Trebuchet MS',sans-serif;
+    color:#e8e8e8;
+    overflow-x:hidden;
+  }
+  ::-webkit-scrollbar{display:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .match-card{animation:fadein 0.25s ease forwards}
+  button:active{transform:scale(0.96)}
+  input:focus{outline:none;border-color:rgba(255,215,0,0.5)!important}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const toVNTime = (mtTime) => {
+  const clean = mtTime.replace(/ (AM|PM)/, "");
+  const [h, m] = clean.split(":").map(Number);
+  const isPM = mtTime.includes("PM");
+  let h24 = isPM && h !== 12 ? h+12 : !isPM && h===12 ? 0 : h;
+  let vnH = (h24+13)%24;
+  const off = h24+13 >= 24 ? 1 : 0;
+  return { time:`${String(vnH).padStart(2,"0")}:${String(m||0).padStart(2,"0")}`, dayOffset:off };
+};
+
+const FLAGS = {
+  "Mexico":"🇲🇽","South Africa":"🇿🇦","Korea Republic":"🇰🇷","Czechia":"🇨🇿",
+  "Canada":"🇨🇦","Bosnia and Herzegovina":"🇧🇦","USA":"🇺🇸","Paraguay":"🇵🇾",
+  "Haiti":"🇭🇹","Scotland":"🏴󠁧󠁢󠁳󠁣󠁴󠁿","Australia":"🇦🇺","Turkiye":"🇹🇷",
+  "Brazil":"🇧🇷","Morocco":"🇲🇦","Qatar":"🇶🇦","Switzerland":"🇨🇭",
+  "Côte d'Ivoire":"🇨🇮","Ecuador":"🇪🇨","Germany":"🇩🇪","Curacao":"🇨🇼","Curaçao":"🇨🇼",
+  "Netherlands":"🇳🇱","Japan":"🇯🇵","Sweden":"🇸🇪","Tunisia":"🇹🇳",
+  "Saudi Arabia":"🇸🇦","Uruguay":"🇺🇾","Spain":"🇪🇸","Cabo Verde":"🇨🇻",
+  "IR Iran":"🇮🇷","New Zealand":"🇳🇿","Belgium":"🇧🇪","Egypt":"🇪🇬",
+  "France":"🇫🇷","Senegal":"🇸🇳","Iraq":"🇮🇶","Norway":"🇳🇴",
+  "Argentina":"🇦🇷","Algeria":"🇩🇿","Austria":"🇦🇹","Jordan":"🇯🇴",
+  "Ghana":"🇬🇭","Panama":"🇵🇦","England":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","Croatia":"🇭🇷",
+  "Portugal":"🇵🇹","Congo DR":"🇨🇩","Uzbekistan":"🇺🇿","Columbia":"🇨🇴",
+};
+
+const GC = {A:"#FF6B35",B:"#4ECDC4",C:"#45B7D1",D:"#96CEB4",E:"#c8e6a0",F:"#DDA0DD",G:"#98D8C8",H:"#F7DC6F",I:"#BB8FCE",J:"#85C1E9",K:"#F8C471",L:"#82E0AA"};
+
+const GROUPS = {
+  A:["Mexico","South Africa","Korea Republic","Czechia"],
+  B:["Canada","Bosnia and Herzegovina","Qatar","Switzerland"],
+  C:["Brazil","Morocco","Haiti","Scotland"],
+  D:["USA","Paraguay","Australia","Turkiye"],
+  E:["Germany","Curacao","Netherlands","Sweden","Côte d'Ivoire","Ecuador","Tunisia","Japan"],
+  F:["Spain","Cabo Verde","Saudi Arabia","Uruguay"],
+  G:["Belgium","Egypt","IR Iran","New Zealand"],
+  H:["France","Senegal","Iraq","Norway"],
+  I:["Argentina","Algeria","Austria","Jordan"],
+  J:["Ghana","Panama","England","Croatia"],
+  K:["Portugal","Congo DR","Uzbekistan","Columbia"],
+};
+
+const getG = (t) => { for(const [g,ts] of Object.entries(GROUPS)) if(ts.includes(t)) return g; return "?"; };
+
+const RAW = [
+  {date:"Jun 11",day:"T5",matches:[{t1:"Mexico",t2:"South Africa",mt:"1:00 PM"},{t1:"Korea Republic",t2:"Czechia",mt:"8:00 PM"}]},
+  {date:"Jun 12",day:"T6",matches:[{t1:"Canada",t2:"Bosnia and Herzegovina",mt:"1:00 PM"},{t1:"USA",t2:"Paraguay",mt:"7:00 PM"}]},
+  {date:"Jun 13",day:"T7",matches:[{t1:"Qatar",t2:"Switzerland",mt:"1:00 PM"},{t1:"Brazil",t2:"Morocco",mt:"4:00 PM"},{t1:"Haiti",t2:"Scotland",mt:"7:00 PM"},{t1:"Australia",t2:"Turkiye",mt:"10:00 PM"}]},
+  {date:"Jun 14",day:"CN",matches:[{t1:"Germany",t2:"Curacao",mt:"11:00 AM"},{t1:"Netherlands",t2:"Japan",mt:"2:00 PM"},{t1:"Côte d'Ivoire",t2:"Ecuador",mt:"5:00 PM"},{t1:"Sweden",t2:"Tunisia",mt:"8:00 PM"}]},
+  {date:"Jun 15",day:"T2",matches:[{t1:"Spain",t2:"Cabo Verde",mt:"10:00 AM"},{t1:"Belgium",t2:"Egypt",mt:"1:00 PM"},{t1:"Saudi Arabia",t2:"Uruguay",mt:"4:00 PM"},{t1:"IR Iran",t2:"New Zealand",mt:"7:00 PM"}]},
+  {date:"Jun 16",day:"T3",matches:[{t1:"France",t2:"Senegal",mt:"1:00 PM"},{t1:"Iraq",t2:"Norway",mt:"4:00 PM"},{t1:"Argentina",t2:"Algeria",mt:"7:00 PM"},{t1:"Austria",t2:"Jordan",mt:"10:00 PM"}]},
+  {date:"Jun 17",day:"T4",matches:[{t1:"Portugal",t2:"Congo DR",mt:"11:00 AM"},{t1:"England",t2:"Croatia",mt:"2:00 PM"},{t1:"Ghana",t2:"Panama",mt:"5:00 PM"},{t1:"Uzbekistan",t2:"Columbia",mt:"8:00 PM"}]},
+  {date:"Jun 18",day:"T5",matches:[{t1:"Czechia",t2:"South Africa",mt:"10:00 AM"},{t1:"Switzerland",t2:"Bosnia and Herzegovina",mt:"1:00 PM"},{t1:"Canada",t2:"Qatar",mt:"4:00 PM"},{t1:"Mexico",t2:"Korea Republic",mt:"7:00 PM"}]},
+  {date:"Jun 19",day:"T6",matches:[{t1:"USA",t2:"Australia",mt:"1:00 PM"},{t1:"Scotland",t2:"Morocco",mt:"4:00 PM"},{t1:"Brazil",t2:"Haiti",mt:"6:30 PM"},{t1:"Turkiye",t2:"Paraguay",mt:"9:00 PM"}]},
+  {date:"Jun 20",day:"T7",matches:[{t1:"Netherlands",t2:"Sweden",mt:"11:00 AM"},{t1:"Germany",t2:"Côte d'Ivoire",mt:"2:00 PM"},{t1:"Ecuador",t2:"Curacao",mt:"6:00 PM"},{t1:"Tunisia",t2:"Japan",mt:"10:00 PM"}]},
+  {date:"Jun 21",day:"CN",matches:[{t1:"Spain",t2:"Saudi Arabia",mt:"10:00 AM"},{t1:"Belgium",t2:"IR Iran",mt:"1:00 PM"},{t1:"Uruguay",t2:"Cabo Verde",mt:"4:00 PM"},{t1:"New Zealand",t2:"Egypt",mt:"7:00 PM"}]},
+  {date:"Jun 22",day:"T2",matches:[{t1:"Argentina",t2:"Austria",mt:"11:00 AM"},{t1:"France",t2:"Iraq",mt:"3:00 PM"},{t1:"Norway",t2:"Senegal",mt:"6:00 PM"},{t1:"Jordan",t2:"Algeria",mt:"9:00 PM"}]},
+  {date:"Jun 23",day:"T3",matches:[{t1:"Portugal",t2:"Uzbekistan",mt:"11:00 AM"},{t1:"England",t2:"Ghana",mt:"2:00 PM"},{t1:"Panama",t2:"Croatia",mt:"5:00 PM"},{t1:"Columbia",t2:"Congo DR",mt:"8:00 PM"}]},
+  {date:"Jun 24",day:"T4",matches:[{t1:"Switzerland",t2:"Canada",mt:"1:00 PM"},{t1:"Bosnia and Herzegovina",t2:"Qatar",mt:"1:00 PM"},{t1:"Scotland",t2:"Brazil",mt:"4:00 PM"},{t1:"Morocco",t2:"Haiti",mt:"4:00 PM"},{t1:"Czechia",t2:"Mexico",mt:"7:00 PM"},{t1:"South Africa",t2:"Korea Republic",mt:"7:00 PM"}]},
+  {date:"Jun 25",day:"T5",matches:[{t1:"Ecuador",t2:"Germany",mt:"2:00 PM"},{t1:"Curaçao",t2:"Côte d'Ivoire",mt:"2:00 PM"},{t1:"Japan",t2:"Sweden",mt:"5:00 PM"},{t1:"Tunisia",t2:"Netherlands",mt:"5:00 PM"},{t1:"Turkiye",t2:"USA",mt:"8:00 PM"},{t1:"Paraguay",t2:"Australia",mt:"8:00 PM"}]},
+  {date:"Jun 26",day:"T6",matches:[{t1:"Norway",t2:"France",mt:"1:00 PM"},{t1:"Senegal",t2:"Iraq",mt:"1:00 PM"},{t1:"Cabo Verde",t2:"Saudi Arabia",mt:"6:00 PM"},{t1:"Uruguay",t2:"Spain",mt:"6:00 PM"},{t1:"Egypt",t2:"IR Iran",mt:"9:00 PM"},{t1:"New Zealand",t2:"Belgium",mt:"9:00 PM"}]},
+  {date:"Jun 27",day:"T7",matches:[{t1:"Panama",t2:"England",mt:"3:00 PM"},{t1:"Croatia",t2:"Ghana",mt:"3:00 PM"},{t1:"Columbia",t2:"Portugal",mt:"5:30 PM"},{t1:"Congo DR",t2:"Uzbekistan",mt:"5:30 PM"},{t1:"Algeria",t2:"Austria",mt:"8:00 PM"},{t1:"Jordan",t2:"Argentina",mt:"8:00 PM"}]},
+];
+
+const MATCHES = RAW.map(({date,day,matches})=>({
+  date,day,
+  matches:matches.map(m=>{
+    const vn=toVNTime(m.mt);
+    const [mon,d]=date.split(" ");
+    const vnDate=vn.dayOffset?`${mon} ${parseInt(d)+1}`:date;
+    return{...m,vnTime:vn.time,vnDate,dayOffset:vn.dayOffset,group:getG(m.t1)};
+  })
+}));
+
+const KNOCKOUT=[
+  {round:"Vòng 32",eng:"Round of 32",dates:"28/6 – 2/7",icon:"⚔️"},
+  {round:"Vòng 16",eng:"Round of 16",dates:"3/7 – 6/7",icon:"🛡️"},
+  {round:"Tứ kết",eng:"Quarter-finals",dates:"9/7 – 12/7",icon:"💎"},
+  {round:"Bán kết",eng:"Semi-finals",dates:"15/7 – 16/7",icon:"🌟"},
+  {round:"Tranh hạng 3",eng:"Third Place",dates:"18/7",icon:"🥉"},
+  {round:"CHUNG KẾT",eng:"FINAL",dates:"19/7/2026",icon:"🏆"},
+];
+
+function App(){
+  const [activeDay,setActiveDay]=useState(0);
+  const [search,setSearch]=useState("");
+  const [filterG,setFilterG]=useState("ALL");
+  const [view,setView]=useState("schedule");
+
+  // Get today's VN date to highlight
+  const todayVN=(()=>{
+    const now=new Date();
+    const vnNow=new Date(now.getTime()+(7*60-now.getTimezoneOffset())*60000);
+    const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][vnNow.getUTCMonth()];
+    return `${mo} ${vnNow.getUTCDate()}`;
+  })();
+
+  useEffect(()=>{
+    const idx=MATCHES.findIndex(d=>d.matches.some(m=>m.vnDate===todayVN||d.date===todayVN));
+    if(idx>=0) setActiveDay(idx);
+  },[]);
+
+  const isToday=d=>d.date===todayVN||d.matches.some(m=>m.vnDate===todayVN);
+
+  const filtered=MATCHES.map(day=>({
+    ...day,
+    matches:day.matches.filter(m=>{
+      const s=!search||m.t1.toLowerCase().includes(search.toLowerCase())||m.t2.toLowerCase().includes(search.toLowerCase());
+      const g=filterG==="ALL"||m.group===filterG;
+      return s&&g;
+    })
+  })).filter(d=>d.matches.length>0);
+
+  const displayDays=(search||filterG!=="ALL")?filtered:[MATCHES[activeDay]];
+
+  return (
+    <div style={{minHeight:"100vh"}}>
+      {/* Top color bar */}
+      <div style={{height:"4px",background:"linear-gradient(90deg,#c8102e 0%,#c8102e 33%,#002868 33%,#002868 66%,#007a33 66%,#007a33 100%)"}}/>
+
+      {/* Header */}
+      <div style={{textAlign:"center",padding:"24px 16px 12px",background:"linear-gradient(180deg,rgba(0,0,0,0.6) 0%,transparent 100%)"}}>
+        <div style={{fontSize:"11px",letterSpacing:"4px",color:"#666",textTransform:"uppercase",marginBottom:"6px"}}>🇻🇳 Giờ Việt Nam (UTC+7)</div>
+        <h1 style={{fontSize:"clamp(26px,7vw,52px)",fontWeight:900,letterSpacing:"-1px",background:"linear-gradient(135deg,#ffd700,#ff8c00,#ffd700)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",lineHeight:1.1}}>
+          WORLD CUP 2026
+        </h1>
+        <div style={{fontSize:"13px",color:"#888",marginTop:"6px",letterSpacing:"1px"}}>🇺🇸 USA · 🇨🇦 CANADA · 🇲🇽 MEXICO</div>
+        <div style={{fontSize:"12px",color:"#555",marginTop:"3px"}}>48 đội · 104 trận · 11/6 → 19/7/2026</div>
+      </div>
+
+      {/* Tab switcher */}
+      <div style={{display:"flex",justifyContent:"center",gap:"8px",padding:"8px 16px 12px"}}>
+        {[{id:"schedule",label:"📅 Vòng Bảng"},{id:"knockout",label:"⚡ Knockout"}].map(tab=>(
+          <button key={tab.id} onClick={()=>setView(tab.id)} style={{
+            padding:"8px 20px",borderRadius:"20px",
+            border:view===tab.id?"2px solid #ffd700":"2px solid #333",
+            background:view===tab.id?"rgba(255,215,0,0.15)":"rgba(255,255,255,0.03)",
+            color:view===tab.id?"#ffd700":"#777",
+            fontSize:"13px",fontWeight:view===tab.id?700:400,
+            cursor:"pointer",letterSpacing:"0.5px",
+          }}>{tab.label}</button>
+        ))}
+      </div>
+
+      {view==="knockout"?(
+        <div style={{padding:"0 16px 40px",maxWidth:"560px",margin:"0 auto"}}>
+          <div style={{textAlign:"center",fontSize:"12px",color:"#555",marginBottom:"20px"}}>Bắt đầu từ 28/6/2026</div>
+          {KNOCKOUT.map((r,i)=>(
+            <div key={i} style={{
+              display:"flex",alignItems:"center",gap:"14px",
+              padding:"16px 18px",marginBottom:"10px",borderRadius:"12px",
+              background:r.eng==="FINAL"?"linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,140,0,0.1))":"rgba(255,255,255,0.03)",
+              border:r.eng==="FINAL"?"1px solid rgba(255,215,0,0.5)":"1px solid rgba(255,255,255,0.07)",
+            }}>
+              <div style={{fontSize:"26px"}}>{r.icon}</div>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:700,fontSize:r.eng==="FINAL"?17:14,color:r.eng==="FINAL"?"#ffd700":"#ddd",letterSpacing:r.eng==="FINAL"?"2px":"0"}}>{r.round}</div>
+                <div style={{fontSize:"11px",color:"#777",marginTop:"2px"}}>{r.eng}</div>
+              </div>
+              <div style={{fontSize:"13px",color:r.eng==="FINAL"?"#ffd700":"#555",fontWeight:r.eng==="FINAL"?700:400}}>{r.dates}</div>
+            </div>
+          ))}
+
+          <div style={{marginTop:"28px"}}>
+            <div style={{fontSize:"11px",letterSpacing:"3px",color:"#555",textAlign:"center",marginBottom:"14px",textTransform:"uppercase"}}>Các Bảng Đấu</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:"8px"}}>
+              {Object.entries(GROUPS).map(([g,teams])=>(
+                <div key={g} style={{borderRadius:"10px",padding:"10px 12px",background:"rgba(255,255,255,0.03)",border:`1px solid ${GC[g]}33`}}>
+                  <div style={{fontSize:"11px",fontWeight:700,letterSpacing:"2px",color:GC[g],marginBottom:"7px"}}>BẢNG {g}</div>
+                  {teams.slice(0,4).map(t=>(
+                    <div key={t} style={{fontSize:"11px",color:"#777",lineHeight:"1.7"}}>{FLAGS[t]||"🏳️"} {t}</div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ):(
+        <div>
+          {/* Search + filter */}
+          <div style={{display:"flex",gap:"8px",padding:"0 14px 10px",flexWrap:"wrap"}}>
+            <input placeholder="🔍 Tìm đội..." value={search} onChange={e=>setSearch(e.target.value)}
+              style={{flex:1,minWidth:"140px",padding:"9px 13px",borderRadius:"8px",border:"1px solid rgba(255,255,255,0.1)",background:"rgba(255,255,255,0.05)",color:"#ddd",fontSize:"13px"}}/>
+            <select value={filterG} onChange={e=>setFilterG(e.target.value)}
+              style={{padding:"9px 10px",borderRadius:"8px",border:"1px solid rgba(255,255,255,0.1)",background:"#0d1b2a",color:"#ddd",fontSize:"13px"}}>
+              <option value="ALL">Tất cả</option>
+              {Object.keys(GROUPS).map(g=><option key={g} value={g}>Bảng {g}</option>)}
+            </select>
+          </div>
+
+          {/* Day tabs */}
+          {!search&&filterG==="ALL"&&(
+            <div style={{display:"flex",overflowX:"auto",padding:"0 14px 10px",gap:"5px",scrollbarWidth:"none"}}>
+              {MATCHES.map((d,i)=>{
+                const today=isToday(d);
+                const active=activeDay===i;
+                return(
+                  <button key={i} onClick={()=>setActiveDay(i)} style={{
+                    flexShrink:0,padding:"6px 11px",borderRadius:"8px",
+                    border:active?"1px solid #ffd700":today?"1px solid rgba(255,120,120,0.5)":"1px solid rgba(255,255,255,0.08)",
+                    background:active?"rgba(255,215,0,0.18)":today?"rgba(255,80,80,0.1)":"rgba(255,255,255,0.03)",
+                    color:active?"#ffd700":today?"#ff9999":"#777",
+                    fontSize:"11px",fontWeight:active?700:400,cursor:"pointer",whiteSpace:"nowrap",
+                  }}>
+                    <div style={{fontSize:"10px",opacity:0.7}}>{d.day}</div>
+                    <div>{d.date}</div>
+                    {today&&<div style={{fontSize:"8px",color:"#ff9999",marginTop:"1px"}}>HÔM NAY</div>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Match cards */}
+          <div style={{padding:"4px 14px 40px",maxWidth:"680px",margin:"0 auto"}}>
+            {displayDays.length===0?(
+              <div style={{textAlign:"center",color:"#555",padding:"50px 0",fontSize:"14px"}}>Không tìm thấy trận nào 😢</div>
+            ):displayDays.map((day,di)=>(
+              <div key={di}>
+                {(search||filterG!=="ALL")&&(
+                  <div style={{fontSize:"11px",letterSpacing:"2px",color:"#555",marginBottom:"10px",marginTop:di>0?"18px":0,textTransform:"uppercase"}}>
+                    {day.day} — {day.date}
+                  </div>
+                )}
+                {day.matches.map((m,mi)=>{
+                  const gc=GC[m.group]||"#888";
+                  const vnH=parseInt(m.vnTime.split(":")[0]);
+                  const isLate=vnH<6;
+                  return(
+                    <div key={mi} className="match-card" style={{
+                      marginBottom:"9px",borderRadius:"13px",overflow:"hidden",
+                      border:`1px solid ${gc}28`,
+                      background:"rgba(255,255,255,0.03)",
+                      position:"relative",
+                    }}>
+                      <div style={{height:"2px",background:`linear-gradient(90deg,${gc},transparent)`}}/>
+                      <div style={{padding:"13px 14px",display:"flex",alignItems:"center",gap:"10px"}}>
+                        {/* Group badge */}
+                        <div style={{
+                          fontSize:"10px",fontWeight:700,letterSpacing:"1px",color:gc,
+                          minWidth:"24px",textAlign:"center",padding:"3px 5px",borderRadius:"4px",
+                          border:`1px solid ${gc}55`,background:`${gc}18`,flexShrink:0,
+                        }}>{m.group}</div>
+
+                        {/* Teams */}
+                        <div style={{flex:1,minWidth:0}}>
+                          <div style={{display:"flex",alignItems:"center",gap:"6px",justifyContent:"space-between"}}>
+                            <div style={{display:"flex",alignItems:"center",gap:"5px",flex:1,minWidth:0}}>
+                              <span style={{fontSize:"19px",flexShrink:0}}>{FLAGS[m.t1]||"🏳️"}</span>
+                              <span style={{fontSize:"13px",fontWeight:600,color:"#ddd",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{m.t1}</span>
+                            </div>
+                            <span style={{fontSize:"10px",color:"#555",fontWeight:700,padding:"0 6px",flexShrink:0}}>VS</span>
+                            <div style={{display:"flex",alignItems:"center",gap:"5px",flex:1,minWidth:0,justifyContent:"flex-end"}}>
+                              <span style={{fontSize:"13px",fontWeight:600,color:"#ddd",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",textAlign:"right"}}>{m.t2}</span>
+                              <span style={{fontSize:"19px",flexShrink:0}}>{FLAGS[m.t2]||"🏳️"}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Time */}
+                        <div style={{textAlign:"right",flexShrink:0,minWidth:"64px"}}>
+                          <div style={{
+                            fontSize:"19px",fontWeight:800,
+                            color:isLate?"#aaa":"#ffd700",
+                            letterSpacing:"-0.5px",fontVariantNumeric:"tabular-nums",
+                          }}>{m.vnTime}</div>
+                          <div style={{fontSize:"10px",color:"#555",marginTop:"1px"}}>
+                            {m.dayOffset?`${m.vnDate} 🌙`:m.date}
+                          </div>
+                          {isLate&&<div style={{fontSize:"9px",color:"#666"}}>🌛 khuya</div>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          {/* Footer note */}
+          <div style={{padding:"0 14px 30px",maxWidth:"680px",margin:"0 auto"}}>
+            <div style={{padding:"12px 14px",borderRadius:"10px",background:"rgba(255,255,255,0.02)",border:"1px solid rgba(255,255,255,0.06)",fontSize:"11px",color:"#555",lineHeight:"1.7"}}>
+              🌙 = sang ngày hôm sau &nbsp;·&nbsp; 🌛 khuya = 00:00–06:00 &nbsp;·&nbsp; Chênh lệch giờ: Mountain Time + 13h = Giờ VN
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
